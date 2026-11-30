@@ -1,0 +1,606 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Civic-Pulse</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* Layout: dark operations console. KPI strip, tabs, then queue table beside a ticket detail panel (bottom sheet on phones). */
+:root {
+  --bg: #f1f2fa; --panel: #ffffff; --panel2: #f5f6fd; --line: #dcdff0;
+  --fg: #141a3d; --muted: #5a6390; --accent: #5b2a9d; --accent-fg: #ffffff; --brand: #2f5bea;
+  --banner-bg: #fff1bf; --banner-fg: #5e4300;
+  --high: #c81e4a; --med: #a85f00; --low: #0c7f55;
+  --high-bg: #fde3ea; --med-bg: #ffefd2; --low-bg: #d9f4e7;
+  --shadow: 0 10px 40px rgba(20, 26, 61, .22);
+  --display: "Space Grotesk", "Inter", system-ui, sans-serif; --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0b1024; --panel: #131a36; --panel2: #0f1530; --line: #27315f;
+  --fg: #e9edff; --muted: #94a1d2; --accent: #ffd23f; --accent-fg: #1a1240; --brand: #7b97ff;
+  --banner-bg: #2a2410; --banner-fg: #ffd23f;
+  --high: #ff5f80; --med: #ffb340; --low: #3ddc97;
+  --high-bg: rgba(255, 95, 128, .16); --med-bg: rgba(255, 179, 64, .15); --low-bg: rgba(61, 220, 151, .14);
+  --shadow: 0 10px 40px rgba(0, 0, 0, .55); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0b1024; --panel: #131a36; --panel2: #0f1530; --line: #27315f;
+  --fg: #e9edff; --muted: #94a1d2; --accent: #ffd23f; --accent-fg: #1a1240; --brand: #7b97ff;
+  --banner-bg: #2a2410; --banner-fg: #ffd23f;
+  --high: #ff5f80; --med: #ffb340; --low: #3ddc97;
+  --high-bg: rgba(255, 95, 128, .16); --med-bg: rgba(255, 179, 64, .15); --low-bg: rgba(61, 220, 151, .14);
+  --shadow: 0 10px 40px rgba(0, 0, 0, .55); color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 14px; line-height: 1.45; }
+.wrap { max-width: 1400px; margin: 0 auto; padding-block: 12px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--display); margin: 0; }
+h2 { font-size: 16px; margin-bottom: 4px; }
+h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 6px; }
+.muted { color: var(--muted); } .sm { font-size: 12.5px; } .mono, .num { font-variant-numeric: tabular-nums; } .nowrap { white-space: nowrap; }
+.mono { font-weight: 600; letter-spacing: .01em; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+.top { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; padding-block: 8px 12px; }
+.brand { font-family: var(--display); font-weight: 700; font-size: 20px; letter-spacing: .04em; }
+.brand span { color: var(--accent); }
+.ctl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.ctl label { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 12.5px; }
+.banner { background: var(--banner-bg); color: var(--banner-fg); font-size: 11.5px; font-weight: 600; letter-spacing: .08em; padding: 7px 12px; border-radius: 6px; margin-bottom: 12px; }
+select, input[type=text], input[type=search], input[type=number] { background: var(--panel2); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; font: inherit; min-width: 0; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.simbtn { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 12.5px; }
+.simbtn:hover { border-color: var(--brand); }
+
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+.kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+.kl { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; }
+.kv { font-family: var(--display); font-size: 34px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.kv.hi { color: var(--high); } .kv.rp { color: var(--med); } .ks { color: var(--muted); font-size: 12px; }
+
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 14px; overflow-x: auto; }
+.tab { background: none; border: 0; border-bottom: 3px solid transparent; padding: 9px 14px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.tab[aria-selected=true] { color: var(--fg); border-bottom-color: var(--accent); }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.qgrid { display: grid; grid-template-columns: minmax(0, 1fr) 410px; gap: 14px; align-items: start; }
+.scroll { overflow-x: auto; }
+.strip { background: var(--high-bg); color: var(--high); padding: 8px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 13px; }
+.filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 10px; }
+.f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.f > span { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.f.grow { flex: 1 1 180px; } .f.grow input { width: 100%; }
+.chk { display: flex; gap: 6px; align-items: center; padding-bottom: 8px; font-size: 13px; }
+.count { color: var(--muted); font-size: 12.5px; margin: 4px 0 8px; }
+.link { background: none; border: 0; color: var(--brand); padding: 0; text-decoration: underline; }
+
+.tbl { width: 100%; border-collapse: collapse; min-width: 640px; }
+.tbl th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.tbl .num, .tbl th.num { text-align: right; }
+.tbl tbody tr[data-act] { cursor: pointer; }
+.tbl tbody tr[data-act]:hover { background: var(--panel2); }
+.tbl tr.sel { background: var(--panel2); box-shadow: inset 3px 0 0 var(--accent); }
+.wrapc { min-width: 240px; } .empty { text-align: center; color: var(--muted); padding: 28px 10px !important; }
+.rk { display: flex; align-items: center; gap: 8px; min-width: 112px; font-variant-numeric: tabular-nums; }
+.bar { flex: 1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; } .bar i { display: block; height: 100%; }
+i.high, .dot.high { background: var(--high); } i.med, .dot.med { background: var(--med); } i.low, .dot.low { background: var(--low); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+.c-high { color: var(--high); } .c-med { color: var(--med); } .c-low { color: var(--low); }
+.pill { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; padding: 2px 8px; border-radius: 999px; }
+.pill.high { background: var(--high-bg); color: var(--high); } .pill.med { background: var(--med-bg); color: var(--med); } .pill.low { background: var(--low-bg); color: var(--low); }
+.rep { font-size: 9.5px; font-weight: 700; letter-spacing: .07em; color: var(--med); border: 1px solid var(--med); border-radius: 4px; padding: 0 4px; margin-left: 4px; }
+.st { font-size: 12px; font-weight: 600; } .st-proposed { color: var(--med); } .st-escalated { color: var(--low); } .st-rejected { color: var(--muted); } .st-nudged { color: var(--brand); }
+.more { margin-top: 10px; width: 100%; }
+
+.btn { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 9px 14px; font-weight: 600; }
+.btn:hover { border-color: var(--brand); }
+.btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.btn.ghost { background: transparent; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+
+.detail { position: sticky; top: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
+.dwrap { padding: 16px; } .dempty { padding: 28px 18px; color: var(--muted); }
+.dtop { display: flex; justify-content: space-between; gap: 8px; align-items: start; }
+.dtitle { font-family: var(--display); font-size: 22px; }
+.x { background: none; border: 0; font-size: 26px; line-height: 1; color: var(--muted); padding: 0 4px; display: none; }
+.big { display: flex; gap: 12px; align-items: center; margin: 12px 0; }
+.bigv { font-family: var(--display); font-size: 46px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.track { position: relative; height: 12px; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.track i { position: absolute; top: 0; bottom: 0; }
+.track .el { left: 0; background: var(--brand); }
+.track .pr { background: repeating-linear-gradient(135deg, var(--brand) 0 3px, transparent 3px 6px); opacity: .55; }
+.track .mk { width: 2px; background: var(--high); }
+.sl { display: flex; justify-content: space-between; gap: 6px; font-size: 11.5px; color: var(--muted); margin-top: 5px; flex-wrap: wrap; }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin-top: 14px; }
+.facts div { display: flex; flex-direction: column; min-width: 0; } .facts span { font-size: 11.5px; color: var(--muted); } .facts b { font-weight: 600; }
+.drv { margin-bottom: 11px; } .dh { display: flex; justify-content: space-between; font-weight: 600; font-size: 13px; }
+.dbar { position: relative; height: 8px; background: var(--panel2); border-radius: 4px; margin: 4px 0 3px; }
+.dbar .mid { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--muted); }
+.dbar .fill { position: absolute; top: 0; bottom: 0; border-radius: 4px; } .fill.pos { background: var(--high); } .fill.neg { background: var(--low); }
+.dd { font-size: 12px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.rec { margin-top: 16px; background: var(--panel2); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 12px; }
+.rec p { margin: 3px 0 0; } .rl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.hint { margin: 12px 0 0; font-size: 13px; } .hint.ok { color: var(--low); font-weight: 600; }
+.dwrap .f { margin-top: 12px; } .dwrap .f input { width: 100%; }
+.hist { list-style: none; padding: 0; margin: 0; } .hist li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.backdrop { display: none; }
+
+.hgrid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.stackcol { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.hmwrap { margin-top: 10px; }
+.hm { display: grid; grid-template-columns: 52px repeat(6, minmax(58px, 1fr)) 44px; gap: 3px; margin-bottom: 3px; min-width: 520px; align-items: center; }
+.hm.hh span { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; text-align: center; line-height: 1.2; }
+.wl { font-weight: 600; font-size: 12.5px; } .hc { text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cell { border: 0; border-radius: 5px; height: 26px; font-weight: 600; font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--fg); background: color-mix(in srgb, var(--high) var(--p), var(--panel2)); }
+.cell:hover { outline: 2px solid var(--brand); }
+.cell.nil { background: transparent; text-align: center; line-height: 26px; color: var(--muted); }
+.hist2 { display: flex; gap: 5px; height: 130px; align-items: end; margin: 10px 0 6px; }
+.hb { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: end; align-items: center; gap: 3px; min-width: 0; }
+.hb i { width: 100%; border-radius: 3px 3px 0 0; } .hn { font-size: 11px; font-variant-numeric: tabular-nums; color: var(--muted); } .hl { font-size: 11px; color: var(--muted); }
+.cr { display: grid; grid-template-columns: 100px 1fr 34px; gap: 8px; align-items: center; margin: 7px 0; font-size: 12.5px; } .cr b { text-align: right; font-variant-numeric: tabular-nums; }
+.stack { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--line); }
+.clus { display: flex; justify-content: space-between; gap: 10px; align-items: center; width: 100%; text-align: left; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
+.ph { display: flex; justify-content: space-between; gap: 12px; align-items: start; flex-wrap: wrap; margin-bottom: 8px; }
+
+.sgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; } .sgrid .wide { grid-column: 1 / -1; }
+.sgrid .f { margin-top: 12px; }
+.alertload { display: flex; gap: 12px; margin: 14px 0 8px; } .alertload div { flex: 1; background: var(--panel2); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; }
+.alertload b { font-family: var(--display); font-size: 26px; } .alertload span { font-size: 12px; color: var(--muted); }
+.slag { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 14px; }
+.inl { display: flex; gap: 6px; align-items: center; font-weight: 400 !important; } .inl input { width: 70px; }
+.notes { padding-left: 18px; margin: 10px 0; } .foot { margin-top: 24px; color: var(--muted); font-size: 12px; }
+.toast { position: fixed; left: 50%; transform: translate(-50%, 20px); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--fg); color: var(--bg); padding: 9px 16px; border-radius: 8px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 50; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 999px) {
+  .qgrid, .hgrid { grid-template-columns: minmax(0, 1fr); }
+  .detail { display: none; position: fixed; left: 0; right: 0; bottom: 0; top: auto; max-height: 86vh; border-radius: 16px 16px 0 0; z-index: 40; box-shadow: var(--shadow); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .detail.open { display: block; }
+  .backdrop.open { display: block; position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 30; }
+  .x { display: block; }
+}
+@media (max-width: 720px) {
+  .kpis { grid-template-columns: repeat(2, 1fr); } .kv { font-size: 28px; } .sgrid { grid-template-columns: minmax(0, 1fr); }
+  .brand { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <div class="brand">CIVIC-PULSE <span>/</span> OPERATIONS</div>
+    <div class="ctl">
+      <label>Viewing as
+        <select id="role"><option>Supervisor</option><option>Field officer</option></select></label>
+      <span class="muted" id="clock"></span>
+      <button class="simbtn" data-act="advance" data-h="12" title="Age every open ticket by 12 hours and re-score">Advance 12h</button>
+      <button class="simbtn" data-act="advance" data-h="24" title="Age every open ticket by 24 hours and re-score">Advance 24h</button>
+    </div>
+  </div>
+  <div class="banner">DEMO DATA &bull; SIMULATED TICKETS &bull; NOT LIVE BMC DATA</div>
+  <div class="kpis" id="kpis"></div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div id="view"></div>
+  <p class="foot">Prototype of the ZERO DAY Civic-Pulse concept. Decision support only: the system recommends, authorised staff decide and every action is logged.</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/* ---------- Civic-Pulse core: synthetic data + transparent risk model ---------- */
+const WARDS = Array.from({ length: 24 }, (_, i) => 'W-' + String(i + 1).padStart(2, '0'));
+const CATS = ['Drainage', 'Streetlight', 'Road', 'Sanitation', 'Water supply', 'Encroachment'];
+// Demo SLA values and history. Not official BMC figures.
+const CAT_META = {
+  'Drainage':     { sla: 3,  rate: 0.46, mix: 0.22, unit: 'Drainage Cell' },
+  'Streetlight':  { sla: 5,  rate: 0.33, mix: 0.18, unit: 'Electrical Cell' },
+  'Road':         { sla: 7,  rate: 0.41, mix: 0.20, unit: 'Roads Cell' },
+  'Sanitation':   { sla: 2,  rate: 0.22, mix: 0.18, unit: 'Sanitation Cell' },
+  'Water supply': { sla: 3,  rate: 0.38, mix: 0.14, unit: 'Water Cell' },
+  'Encroachment': { sla: 10, rate: 0.30, mix: 0.08, unit: 'Enforcement Cell' }
+};
+const LOCS = {
+  'Hospital Rd':  { impact: 5, note: 'near a hospital' },
+  'School Rd':    { impact: 4, note: 'near a school' },
+  'Station Sq':   { impact: 4, note: 'high footfall area' },
+  'Bus Stand':    { impact: 4, note: 'high footfall area' },
+  'Market Rd':    { impact: 3, note: 'busy market street' },
+  'Canal Side':   { impact: 3, note: 'flood-prone stretch' },
+  'Temple Lane':  { impact: 2, note: 'residential lane' },
+  'Colony Gate':  { impact: 2, note: 'residential colony' }
+};
+const WEIGHTS = { b: -1.0, time: 3.4, cat: 2.2, load: 1.1, repeat: 0.45, impact: 0.3, stale: 1.2, unassigned: 0.9 };
+
+const SPECIALS = {
+  1042: { cat: 'Drainage',    ward: 'W-18', loc: 'Hospital Rd', frac: 0.800, repeat: 3, impact: 5, assigned: true,  stale: 30 },
+  1088: { cat: 'Streetlight', ward: 'W-06', loc: 'School Rd',   frac: 0.893, repeat: 2, impact: 4, assigned: true,  stale: 40 },
+  1113: { cat: 'Road',        ward: 'W-22', loc: 'Market Rd',   frac: 0.618, repeat: 1, impact: 3, assigned: true,  stale: 24 },
+  1139: { cat: 'Sanitation',  ward: 'W-11', loc: 'Temple Lane', frac: 0.668, repeat: 0, impact: 2, assigned: true,  stale: 4 }
+};
+
+function rng(seed) {
+  return function () {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function genTickets(seed, n) {
+  n = n || 248;
+  const r = rng(seed), out = [];
+  const pickCat = () => { let x = r(), a = 0; for (const c of CATS) { a += CAT_META[c].mix; if (x < a) return c; } return CATS[0]; };
+  const locKeys = Object.keys(LOCS);
+  for (let i = 0; i < n; i++) {
+    const num = 1001 + i, sp = SPECIALS[num];
+    const cat = sp ? sp.cat : pickCat();
+    const ward = sp ? sp.ward : WARDS[Math.floor(Math.pow(r(), 1.35) * 24)];
+    const loc = sp ? sp.loc : locKeys[Math.floor(r() * locKeys.length)];
+    const frac = sp ? sp.frac : Math.min(1.12, Math.pow(r(), 1.25) * 1.12);
+    const slaH = CAT_META[cat].sla * 24;
+    const rp = r();
+    const repeat = sp ? sp.repeat : (rp < 0.92 ? (r() < 0.3 ? 1 : 0) : 2 + Math.floor(r() * 2));
+    const impact = sp ? sp.impact : Math.max(1, Math.min(5, LOCS[loc].impact + (r() < 0.25 ? -1 : r() > 0.8 ? 1 : 0)));
+    const assigned = sp ? sp.assigned : r() > 0.07;
+    const stale = sp ? sp.stale : Math.round(r() * frac * slaH * 0.7);
+    out.push({ id: 'CP-' + num, cat, ward, loc, age: Math.round(frac * slaH * 10) / 10, repeat, impact, assigned, stale });
+  }
+  return out;
+}
+
+const sigmoid = z => 1 / (1 + Math.exp(-z));
+
+/* Score every open ticket. Returns tickets with .risk, .drivers, ETA fields. */
+function evaluate(tickets, cfg, clockH) {
+  const perWard = {};
+  tickets.forEach(t => { perWard[t.ward] = (perWard[t.ward] || 0) + 1; });
+  const mean = tickets.length / WARDS.length || 1;
+  return tickets.map(t => {
+    const slaH = cfg.sla[t.cat] * 24;
+    const age = t.age + clockH;
+    const staleH = t.stale + clockH;
+    const elapsed = Math.min(age / slaH, 1.5);
+    const load = (perWard[t.ward] || 0) / mean;
+    const rate = CAT_META[t.cat].rate;
+    const staleRatio = Math.min(staleH / slaH, 1.5);
+    const d = [
+      { k: 'time', label: 'Time used', pts: WEIGHTS.time * (elapsed - 0.5),
+        detail: Math.round(age / slaH * 100) + '% of the ' + cfg.sla[t.cat] + '-day SLA used' },
+      { k: 'cat', label: 'Category history', pts: WEIGHTS.cat * (rate - 0.35),
+        detail: t.cat + ' tickets breached ' + Math.round(rate * 100) + '% of the time (demo history)' },
+      { k: 'load', label: 'Ward workload', pts: WEIGHTS.load * (load - 1),
+        detail: t.ward + ' holds ' + load.toFixed(1) + 'x the average open tickets per ward' },
+      { k: 'repeat', label: 'Repeat history', pts: WEIGHTS.repeat * t.repeat,
+        detail: t.repeat ? t.repeat + ' earlier complaint' + (t.repeat > 1 ? 's' : '') + ' at ' + t.loc + ' in 90 days' : 'No earlier complaints at this locality' },
+      { k: 'impact', label: 'Public impact', pts: WEIGHTS.impact * (t.impact - 3),
+        detail: 'Impact ' + t.impact + '/5, ' + LOCS[t.loc].note },
+      { k: 'stale', label: t.assigned ? 'Time since update' : 'Not assigned',
+        pts: WEIGHTS.stale * (staleRatio - 0.25) + (t.assigned ? 0 : WEIGHTS.unassigned),
+        detail: t.assigned ? 'No update for ' + Math.round(staleH) + 'h' : 'No desk assigned yet, last touched ' + Math.round(staleH) + 'h ago' }
+    ];
+    const z = WEIGHTS.b + d.reduce((s, x) => s + x.pts, 0);
+    const overdue = age >= slaH;
+    const prob = overdue ? 0.99 : Math.min(0.99, sigmoid(z));
+    const predTotal = slaH * (0.45 + 0.95 * prob) * (1 + 0.04 * t.repeat);
+    const remaining = overdue ? Math.max(6, slaH * 0.4 * (0.5 + prob)) : Math.max(2, predTotal - age);
+    const priority = prob * 100 + t.impact * 2 + t.repeat * 1.5;
+    return Object.assign({}, t, { slaH, age, staleH, load, drivers: d, z, prob, overdue, remaining, toSla: slaH - age, priority });
+  });
+}
+
+function band(prob, cfg) { return prob * 100 >= cfg.high ? 'high' : prob * 100 >= cfg.med ? 'med' : 'low'; }
+
+if (typeof module !== 'undefined') module.exports = { genTickets, evaluate, band, CATS, WARDS, CAT_META };
+
+/* ---------- Civic-Pulse app ---------- */
+const SEED = 5543, KEY = 'civic-pulse-proto-v1';
+const BASE = genTickets(SEED);
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const defaults = () => ({
+  clockH: 0, role: 'Supervisor', acts: {}, log: [],
+  cfg: { high: 70, med: 40, sla: Object.fromEntries(CATS.map(c => [c, CAT_META[c].sla])) }
+});
+let S = (() => {
+  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.cfg && j.acts) return j; } catch (e) {}
+  return defaults();
+})();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+const V = { tab: 'queue', ward: '', cat: '', band: '', repeat: false, q: '', sort: 'risk', shown: 25, sel: null, toast: '', lastLog: '' };
+const TABS = [['queue', 'Priority queue'], ['hotspots', 'Hotspots'], ['audit', 'Audit log'], ['settings', 'Settings']];
+
+/* ---------- derived data ---------- */
+let ALL = [], OPEN = [];
+function compute() {
+  const open = BASE.filter(t => !(S.acts[t.id] && S.acts[t.id].status === 'resolved'));
+  OPEN = evaluate(open, S.cfg, S.clockH).map(t => Object.assign(t, { band: band(t.prob, S.cfg), act: S.acts[t.id] || null }));
+}
+const zoneOf = w => 'Zone ' + Math.ceil(parseInt(w.slice(2), 10) / 6);
+const dur = h => {
+  const a = Math.abs(h);
+  if (a < 1) return '<1h';
+  if (a < 24) return Math.round(a) + 'h';
+  const d = Math.floor(a / 24), r = Math.round(a - d * 24);
+  return d + 'd' + (r ? ' ' + r + 'h' : '');
+};
+const pct = p => Math.round(p * 100) + '%';
+const BAND_LABEL = { high: 'HIGH', med: 'MED', low: 'LOW' };
+const ACT_LABEL = { nudged: 'Desk nudged', proposed: 'Awaiting approval', escalated: 'Escalated', rejected: 'Rejected' };
+const fmtTime = ts => new Date(ts).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+function filtered() {
+  let l = OPEN.filter(t =>
+    (!V.ward || t.ward === V.ward) && (!V.cat || t.cat === V.cat) && (!V.band || t.band === V.band) &&
+    (!V.repeat || t.repeat >= 2) && (!V.q || (t.id + ' ' + t.loc + ' ' + t.cat + ' ' + t.ward).toLowerCase().includes(V.q.toLowerCase())));
+  const by = {
+    risk: (a, b) => b.priority - a.priority,
+    sla: (a, b) => a.toSla - b.toSla,
+    impact: (a, b) => b.impact - a.impact || b.prob - a.prob,
+    repeat: (a, b) => b.repeat - a.repeat || b.prob - a.prob
+  }[V.sort];
+  return l.sort(by);
+}
+
+/* ---------- actions & audit ---------- */
+function addLog(id, action, detail) {
+  S.log.unshift({ ts: Date.now(), role: S.role, id: id || '', action, detail: detail || '' });
+  if (S.log.length > 400) S.log.length = 400;
+}
+function act(id, type, note) {
+  const t = OPEN.find(x => x.id === id); if (!t) return;
+  const pctTxt = pct(t.prob) + ' breach risk';
+  if (type === 'nudge') {
+    S.acts[id] = { status: 'nudged', by: S.role, ts: Date.now() };
+    addLog(id, 'Desk nudged', 'Reminder sent to ' + CAT_META[t.cat].unit + ' (simulated). ' + pctTxt + '.');
+  } else if (type === 'propose') {
+    S.acts[id] = { status: 'proposed', by: S.role, ts: Date.now(), note };
+    addLog(id, 'Escalation proposed', pctTxt + '. Waiting for supervisor approval.' + (note ? ' Note: ' + note : ''));
+  } else if (type === 'approve') {
+    S.acts[id] = { status: 'escalated', by: S.role, ts: Date.now(), note };
+    addLog(id, 'Escalation approved', 'Notified ' + t.ward + ' ward supervisor and ' + zoneOf(t.ward) + ' officer (simulated). ' + pctTxt + '.' + (note ? ' Note: ' + note : ''));
+  } else if (type === 'reject') {
+    S.acts[id] = { status: 'rejected', by: S.role, ts: Date.now(), note };
+    addLog(id, 'Escalation rejected', 'Reason: ' + note);
+  } else if (type === 'resolve') {
+    S.acts[id] = { status: 'resolved', by: S.role, ts: Date.now() };
+    addLog(id, 'Ticket resolved', 'Marked resolved in the demo. Removed from the open queue.');
+    if (V.sel === id) V.sel = null;
+  }
+  save(); compute();
+  V.toast = { nudge: 'Desk nudged', propose: 'Escalation sent for approval', approve: 'Escalation approved and logged', reject: 'Escalation rejected and logged', resolve: 'Ticket resolved' }[type];
+  clearTimeout(V.tt); V.tt = setTimeout(() => { V.toast = ''; render(); }, 2600);
+  render();
+}
+
+/* ---------- render ---------- */
+function render() {
+  const ae = document.activeElement, aid = ae && ae.id, ss = ae && ae.selectionStart;
+  compute();
+  const wide = window.innerWidth >= 1000;
+  if (wide && V.tab === 'queue' && (!V.sel || !OPEN.find(t => t.id === V.sel))) { const l = filtered(); V.sel = l[0] ? l[0].id : null; }
+  $('#kpis').innerHTML = kpis();
+  $('#tabs').innerHTML = TABS.map(([k, l]) => `<button class="tab" role="tab" aria-selected="${V.tab === k}" data-act="tab" data-v="${k}">${l}</button>`).join('');
+  $('#clock').textContent = S.clockH ? '+' + dur(S.clockH) + ' simulated' : 'Day 0 snapshot';
+  $('#role').value = S.role;
+  $('#view').innerHTML = { queue: queueView, hotspots: hotspotView, audit: auditView, settings: settingsView }[V.tab]();
+  $('#toast').textContent = V.toast; $('#toast').classList.toggle('show', !!V.toast);
+  if (aid) { const n = document.getElementById(aid); if (n) { n.focus(); try { if (ss != null) n.setSelectionRange(ss, ss); } catch (e) {} } }
+}
+
+function kpis() {
+  const high = OPEN.filter(t => t.band === 'high').length;
+  const rep = OPEN.filter(t => t.repeat >= 2).length;
+  const pend = OPEN.filter(t => t.act && t.act.status === 'proposed').length;
+  const open = OPEN.length;
+  const tile = (l, v, s, c) => `<div class="kpi"><div class="kl">${l}</div><div class="kv ${c || ''}">${v}</div><div class="ks">${s}</div></div>`;
+  return tile('Open tickets', open, 'across ' + new Set(OPEN.map(t => t.ward)).size + ' wards') +
+    tile('High risk', high, Math.round(high / Math.max(open, 1) * 100) + '% of open, at or above ' + S.cfg.high + '%', 'hi') +
+    tile('Repeat issues', rep, 'two or more earlier complaints', 'rp') +
+    tile('Awaiting approval', pend, pend ? 'supervisor decision needed' : 'no escalations pending');
+}
+
+function queueView() {
+  const list = filtered(), shown = list.slice(0, V.shown);
+  const noAct = OPEN.filter(t => t.band === 'high' && !t.act).length;
+  const opts = (arr, cur, all) => `<option value="">${all}</option>` + arr.map(x => `<option ${x === cur ? 'selected' : ''}>${x}</option>`).join('');
+  const sortOpts = [['risk', 'Priority score'], ['sla', 'Least time to SLA'], ['impact', 'Public impact'], ['repeat', 'Repeat count']]
+    .map(([k, l]) => `<option value="${k}" ${V.sort === k ? 'selected' : ''}>${l}</option>`).join('');
+  const rows = shown.map(t => `<tr tabindex="0" role="button" data-act="sel" data-id="${t.id}" class="${V.sel === t.id ? 'sel' : ''}">
+      <td class="mono">${t.id}${t.repeat >= 2 ? ' <span class="rep" title="Repeat issue">REPEAT</span>' : ''}</td>
+      <td>${t.cat}</td><td>${t.ward}</td>
+      <td><div class="rk"><span class="bar"><i class="${t.band}" style="width:${Math.round(t.prob * 100)}%"></i></span><b class="c-${t.band}">${pct(t.prob)}</b></div></td>
+      <td><span class="pill ${t.band}">${t.overdue ? 'OVERDUE' : BAND_LABEL[t.band]}</span></td>
+      <td class="num">${t.overdue ? '<span class="c-high">-' + dur(t.toSla) + '</span>' : dur(t.toSla)}</td>
+      <td>${t.act ? `<span class="st st-${t.act.status}">${ACT_LABEL[t.act.status]}</span>` : '<span class="muted">None</span>'}</td></tr>`).join('');
+  return `<div class="qgrid">
+  <section class="panel">
+    ${noAct ? `<div class="strip"><b>${noAct}</b> high-risk ticket${noAct > 1 ? 's have' : ' has'} no action yet. Open one to review the reasons and decide.</div>` : ''}
+    <div class="filters">
+      <label class="f grow"><span>Search</span><input id="fq" type="search" placeholder="Ticket, locality, ward" value="${esc(V.q)}"></label>
+      <label class="f"><span>Ward</span><select id="fward">${opts(WARDS, V.ward, 'All wards')}</select></label>
+      <label class="f"><span>Category</span><select id="fcat">${opts(CATS, V.cat, 'All categories')}</select></label>
+      <label class="f"><span>Risk band</span><select id="fband"><option value="">All bands</option>${['high', 'med', 'low'].map(b => `<option value="${b}" ${V.band === b ? 'selected' : ''}>${BAND_LABEL[b]}</option>`).join('')}</select></label>
+      <label class="f"><span>Sort by</span><select id="fsort">${sortOpts}</select></label>
+      <label class="chk"><input id="frep" type="checkbox" ${V.repeat ? 'checked' : ''}> Repeat issues only</label>
+    </div>
+    <div class="count">${list.length} ticket${list.length === 1 ? '' : 's'}${(V.ward || V.cat || V.band || V.repeat || V.q) ? ' <button class="link" data-act="clear">Clear filters</button>' : ''}</div>
+    <div class="scroll"><table class="tbl"><thead><tr><th>Ticket</th><th>Category</th><th>Ward</th><th>Breach risk</th><th>Band</th><th class="num">Time to SLA</th><th>Action</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="7" class="empty">No tickets match these filters.</td></tr>'}</tbody></table></div>
+    ${list.length > shown.length ? `<button class="btn ghost more" data-act="more">Show more (${list.length - shown.length} left)</button>` : ''}
+  </section>
+  <aside class="detail ${V.sel ? 'open' : ''}" id="detail">${detail()}</aside>
+  <div class="backdrop ${V.sel ? 'open' : ''}" data-act="close"></div>
+  </div>`;
+}
+
+function detail() {
+  const t = OPEN.find(x => x.id === V.sel);
+  if (!t) return '<div class="dempty">Select a ticket to see why it is at risk and what to do next.</div>';
+  const T = Math.max(t.slaH, t.age + t.remaining) * 1.08;
+  const w = x => Math.min(100, Math.max(0, x / T * 100)).toFixed(1);
+  const base = sigmoid(WEIGHTS.b);
+  const drivers = t.drivers.slice().sort((a, b) => Math.abs(b.pts) - Math.abs(a.pts));
+  const dmax = 2.2;
+  const drows = drivers.map(d => {
+    const v = Math.max(-dmax, Math.min(dmax, d.pts)), wd = Math.abs(v) / dmax * 50;
+    return `<div class="drv"><div class="dh"><span>${d.label}</span><b class="${d.pts > 0.05 ? 'c-high' : d.pts < -0.05 ? 'c-low' : 'muted'}">${d.pts > 0 ? '+' : ''}${d.pts.toFixed(1)}</b></div>
+      <div class="dbar"><i class="mid"></i><i class="fill ${d.pts >= 0 ? 'pos' : 'neg'}" style="width:${wd}%;${d.pts >= 0 ? 'left:50%' : 'right:50%'}"></i></div><div class="dd">${esc(d.detail)}</div></div>`;
+  }).join('');
+  const same = OPEN.filter(x => x.id !== t.id && x.ward === t.ward && x.cat === t.cat).sort((a, b) => b.prob - a.prob);
+  const rec = t.band === 'high' ? ['Escalate to ' + t.ward + ' ward supervisor', 'Risk is at or above the ' + S.cfg.high + '% escalation threshold.']
+    : t.band === 'med' ? ['Nudge the assigned desk', 'Risk is in the watch band. A reminder now is cheaper than an escalation later.']
+    : ['Monitor', 'Risk is below the ' + S.cfg.med + '% watch threshold. No action recommended.'];
+  const a = t.act, st = a && a.status;
+  const hist = S.log.filter(l => l.id === t.id).slice(0, 4);
+  let box = '';
+  const noteField = `<label class="f"><span>Note ${S.role === 'Supervisor' && st === 'proposed' ? '(required to reject)' : '(optional)'}</span><input id="note" type="text" maxlength="140" placeholder="Reason or instruction for the record"></label>`;
+  if (S.role === 'Field officer') {
+    if (st === 'proposed') box = `<p class="hint">Your escalation is waiting for a supervisor. Switch the role at the top to approve it.</p>`;
+    else if (st === 'escalated') box = `<p class="hint ok">Escalation approved and logged.</p>`;
+    else box = noteField + `<div class="btns"><button class="btn primary" data-act="propose" data-id="${t.id}">Propose escalation</button><button class="btn" data-act="nudge" data-id="${t.id}">Nudge desk</button></div>`;
+  } else {
+    if (st === 'escalated') box = `<p class="hint ok">Escalated ${fmtTime(a.ts)}. ${t.ward} supervisor and ${zoneOf(t.ward)} officer notified (simulated).</p>`;
+    else if (st === 'proposed') box = `<p class="hint">Proposed ${fmtTime(a.ts)}${a.note ? ': ' + esc(a.note) : ''}</p>` + noteField +
+      `<div class="btns"><button class="btn primary" data-act="approve" data-id="${t.id}">Approve and notify</button><button class="btn" data-act="reject" data-id="${t.id}">Reject</button></div>`;
+    else box = noteField + `<div class="btns"><button class="btn primary" data-act="approve" data-id="${t.id}">Approve escalation</button><button class="btn" data-act="nudge" data-id="${t.id}">Nudge desk</button></div>`;
+  }
+  return `<div class="dwrap">
+  <div class="dtop"><div><div class="mono dtitle">${t.id}</div><div class="muted">${t.cat} · ${t.ward} · ${esc(t.loc)} · ${zoneOf(t.ward)}</div></div>
+    <button class="x" data-act="close" aria-label="Close details">&times;</button></div>
+  <div class="big"><div class="bigv c-${t.band}">${pct(t.prob)}</div><div><span class="pill ${t.band}">${t.overdue ? 'OVERDUE' : BAND_LABEL[t.band] + ' RISK'}</span><div class="muted sm">${t.overdue ? 'SLA already missed' : 'chance of missing the SLA'}</div></div></div>
+  <div class="sla"><div class="track"><i class="el" style="width:${w(t.age)}%"></i><i class="pr" style="left:${w(t.age)}%;width:${(w(t.age + t.remaining) - w(t.age)).toFixed(1)}%"></i><i class="mk" style="left:${w(t.slaH)}%"></i></div>
+    <div class="sl"><span>Open ${dur(t.age)}</span><span>SLA ${S.cfg.sla[t.cat]}d</span><span>Predicted close in ${dur(t.remaining)}</span></div></div>
+  <div class="facts">
+    <div><span>Time to SLA</span><b>${t.overdue ? 'Overdue ' + dur(t.toSla) : dur(t.toSla)}</b></div>
+    <div><span>Predicted close</span><b>${dur(t.remaining)}</b></div>
+    <div><span>Assigned unit</span><b>${t.assigned ? CAT_META[t.cat].unit + ', ' + zoneOf(t.ward) : 'Unassigned'}</b></div>
+    <div><span>Last update</span><b>${dur(t.staleH)} ago</b></div></div>
+  <h3>Why this score</h3>
+  <p class="muted sm">Starts at ${pct(base)} for a typical ticket. Each reason adds or removes risk points.</p>
+  <div class="drvs">${drows}</div>
+  ${same.length ? `<h3>Same ward and category</h3><p class="sm muted">${same.length} other open ticket${same.length > 1 ? 's' : ''}${t.repeat >= 2 ? ', and this locality has repeated complaints' : ''}.</p><div class="chips">${same.slice(0, 6).map(x => `<button class="chip" data-act="sel" data-id="${x.id}"><span class="dot ${x.band}"></span>${x.id} ${pct(x.prob)}</button>`).join('')}</div>` : ''}
+  <div class="rec"><div class="rl">Recommended next step</div><b>${rec[0]}</b><p class="sm muted">${rec[1]} A person decides. Nothing is sent without approval.</p></div>
+  ${box}
+  <div class="btns"><button class="btn ghost" data-act="resolve" data-id="${t.id}">Mark resolved (demo)</button></div>
+  ${hist.length ? `<h3>History</h3><ul class="hist">${hist.map(h => `<li><b>${esc(h.action)}</b> <span class="muted">${fmtTime(h.ts)} · ${h.role}</span><div class="sm muted">${esc(h.detail)}</div></li>`).join('')}</ul>` : ''}
+  </div>`;
+}
+
+function hotspotView() {
+  const cells = {}; let mx = 1;
+  OPEN.forEach(t => { const k = t.ward + '|' + t.cat; (cells[k] = cells[k] || []).push(t); });
+  const wards = WARDS.slice().sort((a, b) => OPEN.filter(t => t.ward === b && t.band === 'high').length - OPEN.filter(t => t.ward === a && t.band === 'high').length || a.localeCompare(b));
+  const head = '<div class="hm hh"><span>Ward</span>' + CATS.map(c => `<span>${c}</span>`).join('') + '<span>High</span></div>';
+  const body = wards.map(w => {
+    const hi = OPEN.filter(t => t.ward === w && t.band === 'high').length;
+    return `<div class="hm"><span class="wl">${w}</span>` + CATS.map(c => {
+      const l = cells[w + '|' + c] || [];
+      if (!l.length) return '<span class="cell nil">·</span>';
+      const avg = l.reduce((s, t) => s + t.prob, 0) / l.length, h = l.filter(t => t.band === 'high').length;
+      return `<button class="cell" data-act="cell" data-w="${w}" data-c="${c}" style="--p:${Math.round(avg * 85)}%" title="${w} ${c}: ${l.length} open, ${h} high, average risk ${pct(avg)}">${l.length}</button>`;
+    }).join('') + `<span class="hc ${hi ? 'c-high' : 'muted'}">${hi || '·'}</span></div>`;
+  }).join('');
+  const bins = Array(10).fill(0); OPEN.forEach(t => { bins[Math.min(9, Math.floor(t.prob * 10))]++; });
+  const bmax = Math.max(...bins, 1);
+  const hist = bins.map((n, i) => `<div class="hb"><span class="hn">${n}</span><i class="${band((i + 0.5) / 10, S.cfg)}" style="height:${Math.max(2, n / bmax * 100)}%"></i><span class="hl">${i * 10}</span></div>`).join('');
+  const catRows = CATS.map(c => {
+    const l = OPEN.filter(t => t.cat === c), n = Math.max(l.length, 1);
+    const by = b => l.filter(t => t.band === b).length;
+    return `<div class="cr"><span>${c}</span><div class="stack"><i class="high" style="width:${by('high') / n * 100}%"></i><i class="med" style="width:${by('med') / n * 100}%"></i><i class="low" style="width:${by('low') / n * 100}%"></i></div><b>${l.length}</b></div>`;
+  }).join('');
+  const clus = {};
+  OPEN.filter(t => t.repeat >= 2).forEach(t => { const k = t.ward + '|' + t.cat + '|' + t.loc; (clus[k] = clus[k] || []).push(t); });
+  const cl = Object.entries(clus).map(([k, l]) => ({ k, l, mx: Math.max(...l.map(t => t.prob)), rp: Math.max(...l.map(t => t.repeat)) })).sort((a, b) => b.mx - a.mx).slice(0, 6);
+  return `<div class="hgrid">
+  <section class="panel"><h2>Ward and category bottlenecks</h2><p class="muted sm">Number is open tickets. Shading is average breach risk. Select a cell to see its tickets. Wards are ordered by high-risk count.</p>
+    <div class="scroll hmwrap">${head}${body}</div></section>
+  <div class="stackcol">
+    <section class="panel"><h2>Risk distribution</h2><div class="hist2">${hist}</div><p class="muted sm">Breach risk, % (buckets of 10). Watch band starts at ${S.cfg.med}, high at ${S.cfg.high}.</p></section>
+    <section class="panel"><h2>By category</h2><div class="crs">${catRows}</div><p class="muted sm"><span class="dot high"></span>high <span class="dot med"></span>medium <span class="dot low"></span>low</p></section>
+    <section class="panel"><h2>Repeat-issue clusters</h2>${cl.length ? cl.map(c => { const [w, cat, loc] = c.k.split('|'); return `<button class="clus" data-act="cell" data-w="${w}" data-c="${cat}"><div><b>${cat}, ${esc(loc)}</b><div class="muted sm">${w} · up to ${c.rp} earlier complaints</div></div><b class="c-${band(c.mx, S.cfg)}">${pct(c.mx)}</b></button>`; }).join('') : '<p class="muted sm">No repeat clusters among open tickets.</p>'}</section>
+  </div></div>`;
+}
+
+function auditView() {
+  const rows = S.log.map(l => `<tr><td class="num nowrap">${fmtTime(l.ts)}</td><td>${l.role}</td><td class="mono">${l.id ? `<button class="link" data-act="goto" data-id="${l.id}">${l.id}</button>` : 'System'}</td><td><b>${esc(l.action)}</b></td><td class="wrapc">${esc(l.detail)}</td></tr>`).join('');
+  return `<section class="panel"><div class="ph"><div><h2>Audit log</h2><p class="muted sm">Every proposal, approval, rejection and setting change. Saved in this browser only.</p></div>
+  <button class="btn" data-act="csv">Copy as CSV</button></div>
+  <div class="scroll"><table class="tbl"><thead><tr><th>When</th><th>Role</th><th>Ticket</th><th>Action</th><th>Detail</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="empty">Nothing yet. Open a ticket in the priority queue and propose, approve or nudge to see entries here.</td></tr>'}</tbody></table></div></section>`;
+}
+
+function settingsView() {
+  const alerts = OPEN.filter(t => t.band === 'high').length, watch = OPEN.filter(t => t.band === 'med').length;
+  const sla = CATS.map(c => `<label class="f"><span>${c}</span><span class="inl"><input id="sla-${c.replace(' ', '_')}" data-sla="${c}" type="number" min="1" max="30" value="${S.cfg.sla[c]}"> days</span></label>`).join('');
+  const wt = [['Time used', 'WEIGHTS.time', 'Share of the SLA already used'], ['Category history', 'cat', 'How often this category breached before'], ['Ward workload', 'load', 'Open tickets in the ward vs the ward average'], ['Repeat history', 'repeat', 'Earlier complaints at the same locality'], ['Public impact', 'impact', 'Hospital, school, footfall, flood-prone'], ['Time since update / unassigned', 'stale', 'Silence on a ticket, or no desk assigned']];
+  return `<div class="sgrid">
+  <section class="panel"><h2>Escalation thresholds</h2>
+    <label class="f"><span>High risk, notify supervisor at <b id="hv">${S.cfg.high}%</b></span><input id="th-high" type="range" min="50" max="95" step="1" value="${S.cfg.high}"></label>
+    <label class="f"><span>Watch band, nudge desk at <b id="mv">${S.cfg.med}%</b></span><input id="th-med" type="range" min="20" max="80" step="1" value="${S.cfg.med}"></label>
+    <div class="alertload"><div><b>${alerts}</b><span>tickets would alert a supervisor</span></div><div><b>${watch}</b><span>tickets in the watch band</span></div></div>
+    <p class="muted sm">Raise the high threshold if officers see too many alerts. Lower it to catch more delays earlier. Alert precision is a pilot success measure.</p></section>
+  <section class="panel"><h2>SLA configuration</h2><p class="muted sm">Demo values only. Real SLAs must come from the municipal body and replace this table.</p><div class="slag">${sla}</div></section>
+  <section class="panel wide"><h2>How the score works</h2>
+    <p class="sm">Phase 1 uses a transparent scoring rule, not a trained model. Six drivers add or remove risk points around a baseline. The total is turned into a breach probability, then compared with the thresholds above. Every ticket shows its own breakdown so staff can check the reasoning.</p>
+    <div class="scroll"><table class="tbl"><thead><tr><th>Driver</th><th>What it looks at</th></tr></thead><tbody>${wt.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[2]}</td></tr>`).join('')}</tbody></table></div>
+    <ul class="notes sm"><li>Data is synthetic. No live BMC data and no personal identifiers.</li><li>The system recommends. Authorised staff approve every escalation, and each step is logged.</li><li>Notifications are simulated. Nothing is sent outside this page.</li><li>Phase 2 would train gradient-boosted trees on authorised history and compare against this baseline.</li></ul>
+    <div class="btns"><button class="btn" data-act="reset">Reset demo data and log</button></div></section></div>`;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act, id = el.dataset.id;
+  const note = () => { const n = $('#note'); return n ? n.value.trim() : ''; };
+  if (a === 'tab') { V.tab = el.dataset.v; V.sel = V.tab === 'queue' ? V.sel : null; }
+  else if (a === 'sel') V.sel = id;
+  else if (a === 'close') V.sel = null;
+  else if (a === 'more') V.shown += 25;
+  else if (a === 'clear') { V.ward = V.cat = V.band = V.q = ''; V.repeat = false; V.shown = 25; }
+  else if (a === 'cell') { V.tab = 'queue'; V.ward = el.dataset.w; V.cat = el.dataset.c; V.band = ''; V.q = ''; V.repeat = false; V.sel = null; V.shown = 25; }
+  else if (a === 'goto') { V.tab = 'queue'; V.ward = V.cat = V.band = V.q = ''; V.repeat = false; V.sel = id; }
+  else if (a === 'advance') { const h = +el.dataset.h; S.clockH += h; addLog('', 'Clock advanced', 'Simulated +' + h + 'h. All open tickets aged and re-scored.'); save(); }
+  else if (a === 'nudge' || a === 'propose' || a === 'approve') return act(id, a, note());
+  else if (a === 'reject') { const n = note(); if (!n) { V.toast = 'Add a reason to reject'; render(); clearTimeout(V.tt); V.tt = setTimeout(() => { V.toast = ''; render(); }, 2200); const f = $('#note'); if (f) f.focus(); return; } return act(id, 'reject', n); }
+  else if (a === 'resolve') return act(id, 'resolve');
+  else if (a === 'reset') { S = defaults(); V.sel = null; save(); }
+  else if (a === 'csv') {
+    const q = s => '"' + String(s).replace(/"/g, '""') + '"';
+    const csv = ['time,role,ticket,action,detail'].concat(S.log.map(l => [new Date(l.ts).toISOString(), l.role, l.id, l.action, l.detail].map(q).join(','))).join('\n');
+    const ok = () => { V.toast = 'CSV copied'; render(); clearTimeout(V.tt); V.tt = setTimeout(() => { V.toast = ''; render(); }, 2000); };
+    try { navigator.clipboard.writeText(csv).then(ok, () => { V.toast = 'Copy blocked in this view'; render(); }); } catch (x) { V.toast = 'Copy blocked in this view'; render(); }
+    return;
+  }
+  render();
+  if (a === 'sel' && window.innerWidth < 1000) { const d = $('#detail'); if (d) d.scrollTop = 0; }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('tr[data-act]')) { V.sel = e.target.dataset.id; render(); }
+  if (e.key === 'Escape' && V.sel && window.innerWidth < 1000) { V.sel = null; render(); }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'fq') { V.q = t.value; V.shown = 25; render(); }
+  else if (t.id === 'th-high') { $('#hv').textContent = t.value + '%'; }
+  else if (t.id === 'th-med') { $('#mv').textContent = t.value + '%'; }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'fward') V.ward = t.value;
+  else if (t.id === 'fcat') V.cat = t.value;
+  else if (t.id === 'fband') V.band = t.value;
+  else if (t.id === 'fsort') V.sort = t.value;
+  else if (t.id === 'frep') V.repeat = t.checked;
+  else if (t.id === 'role') { S.role = t.value; save(); }
+  else if (t.id === 'th-high') { S.cfg.high = Math.max(+t.value, S.cfg.med + 5); addLog('', 'Threshold changed', 'High-risk threshold set to ' + S.cfg.high + '%.'); save(); }
+  else if (t.id === 'th-med') { S.cfg.med = Math.min(+t.value, S.cfg.high - 5); addLog('', 'Threshold changed', 'Watch threshold set to ' + S.cfg.med + '%.'); save(); }
+  else if (t.dataset.sla) { const v = Math.min(30, Math.max(1, Math.round(+t.value) || 1)); S.cfg.sla[t.dataset.sla] = v; addLog('', 'SLA changed', t.dataset.sla + ' SLA set to ' + v + ' days.'); save(); }
+  V.shown = 25; render();
+});
+window.addEventListener('resize', () => { clearTimeout(V.rt); V.rt = setTimeout(render, 150); });
+render();
+
+</script>
+
+</body></html>
